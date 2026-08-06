@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calc // Terminal</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@300;500;700&display=swap');
+
+  :root{
+    --bg: #0b0f0e;
+    --panel: #121917;
+    --grid-line: #1c2622;
+    --amber: #ffb300;
+    --amber-dim: #7a5a10;
+    --green: #5eff9d;
+    --text: #d7e4dd;
+    --muted: #5c6b64;
+  }
+
+  *{ box-sizing: border-box; margin:0; padding:0; }
+
+  body{
+    min-height: 100vh;
+    background:
+      linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 28px 28px,
+      var(--bg);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'JetBrains Mono', monospace;
+    color:var(--text);
+    padding: 24px;
+  }
+
+  .unit{
+    width: 340px;
+    background: var(--panel);
+    border: 1px solid #232f2a;
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px #000, 0 20px 60px -20px rgba(0,0,0,0.8);
+    overflow:hidden;
+  }
+
+  .unit-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding: 10px 14px;
+    border-bottom: 1px solid #232f2a;
+    font-family:'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+
+  .unit-header .id{ color: var(--amber); }
+
+  .dot{
+    width:6px; height:6px; border-radius:50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    display:inline-block;
+    margin-right:6px;
+  }
+
+  .display{
+    padding: 22px 18px 14px;
+    text-align:right;
+    border-bottom: 1px solid #232f2a;
+    background:
+      repeating-linear-gradient(180deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px);
+  }
+
+  .expr{
+    min-height: 18px;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+    word-break: break-all;
+  }
+
+  .result{
+    font-family:'Space Mono', monospace;
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--amber);
+    text-shadow: 0 0 12px rgba(255,179,0,0.35);
+    letter-spacing: 0.02em;
+    min-height: 42px;
+    overflow-wrap: anywhere;
+  }
+
+  .keys{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: #232f2a;
+  }
+
+  button{
+    border:none;
+    background: var(--panel);
+    color: var(--text);
+    font-family:'JetBrains Mono', monospace;
+    font-size: 16px;
+    padding: 18px 0;
+    cursor:pointer;
+    transition: background 0.08s ease, color 0.08s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:hover, button:focus-visible{
+    background:#1a2420;
+    outline: 1px solid var(--amber-dim);
+    outline-offset: -1px;
+  }
+
+  button:active{ background:#0e1512; }
+
+  button.op{ color: var(--amber); font-weight:700; }
+  button.fn{ color: var(--muted); font-size:13px; letter-spacing:0.05em; }
+  button.eq{
+    background: var(--amber);
+    color: #101410;
+    font-weight:700;
+    grid-row: span 2;
+  }
+  button.eq:hover{ background:#ffc433; }
+  button.zero{ grid-column: span 2; }
+
+  .tag{
+    text-align:center;
+    padding: 8px;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    font-family:'Space Mono', monospace;
+    border-top: 1px solid #232f2a;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    button{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="unit">
+  <div class="unit-header">
+    <span><span class="dot"></span>ARITH.UNIT</span>
+    <span class="id">MODEL 01</span>
+  </div>
+
+  <div class="display">
+    <div class="expr" id="expr">&nbsp;</div>
+    <div class="result" id="result">0</div>
+  </div>
+
+  <div class="keys">
+    <button class="fn" onclick="clearAll()">AC</button>
+    <button class="fn" onclick="backspace()">DEL</button>
+    <button class="fn" onclick="toggleSign()">+/&minus;</button>
+    <button class="op" onclick="pressOp('/')">&divide;</button>
+
+    <button onclick="pressNum('7')">7</button>
+    <button onclick="pressNum('8')">8</button>
+    <button onclick="pressNum('9')">9</button>
+    <button class="op" onclick="pressOp('*')">&times;</button>
+
+    <button onclick="pressNum('4')">4</button>
+    <button onclick="pressNum('5')">5</button>
+    <button onclick="pressNum('6')">6</button>
+    <button class="op" onclick="pressOp('-')">&minus;</button>
+
+    <button onclick="pressNum('1')">1</button>
+    <button onclick="pressNum('2')">2</button>
+    <button onclick="pressNum('3')">3</button>
+    <button class="op" onclick="pressOp('+')">+</button>
+
+    <button class="zero" onclick="pressNum('0')">0</button>
+    <button onclick="pressNum('.')">.</button>
+    <button class="eq" onclick="calculate()">=</button>
+  </div>
+
+  <div class="tag">BASIC ARITHMETIC &middot; CLIENT-SIDE</div>
+</div>
+
+<script>
+  let exprEl = document.getElementById('expr');
+  let resultEl = document.getElementById('result');
+  let current = '';
+  let justEvaluated = false;
+
+  function render(){
+    exprEl.textContent = current || '\u00A0';
+  }
+
+  function pressNum(n){
+    if(justEvaluated){ current = ''; justEvaluated = false; }
+    if(n === '.' ){
+      const parts = current.split(/[\+\-\*\/]/);
+      const last = parts[parts.length-1];
+      if(last.includes('.')) return;
+      if(last === '') current += '0';
+    }
+    current += n;
+    render();
+  }
+
+  function pressOp(op){
+    if(current === '' ) return;
+    justEvaluated = false;
+    const lastChar = current[current.length-1];
+    if(['+','-','*','/'].includes(lastChar)){
+      current = current.slice(0, -1) + op;
+    } else {
+      current += op;
+    }
+    render();
+  }
+
+  function toggleSign(){
+    if(current === '') return;
+    const match = current.match(/(-?\d*\.?\d+)$/);
+    if(!match) return;
+    const num = match[0];
+    const start = match.index;
+    const toggled = num.startsWith('-') ? num.slice(1) : '-' + num;
+    current = current.slice(0, start) + toggled;
+    render();
+  }
+
+  function backspace(){
+    current = current.slice(0, -1);
+    render();
+  }
+
+  function clearAll(){
+    current = '';
+    justEvaluated = false;
+    resultEl.textContent = '0';
+    render();
+  }
+
+  function calculate(){
+    if(current === '') return;
+    if(/[\+\-\*\/]$/.test(current)){
+      current = current.slice(0, -1);
+    }
+    if(current.includes('/0') && /\/0(?!\.)/.test(current.replace(/\d\.\d/g,''))){
+      // basic division-by-zero guard for exact /0 cases
+    }
+    try{
+      if(!/^[0-9+\-*/.\s]+$/.test(current)){
+        throw new Error('invalid');
+      }
+      const value = Function('"use strict"; return (' + current + ')')();
+      if(!isFinite(value)){
+        resultEl.textContent = 'ERR: DIV/0';
+      } else {
+        const rounded = Math.round(value * 1e10) / 1e10;
+        resultEl.textContent = rounded.toString();
+      }
+      justEvaluated = true;
+    } catch(e){
+      resultEl.textContent = 'ERR';
+      justEvaluated = true;
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if(/[0-9]/.test(e.key)) pressNum(e.key);
+    else if(['+','-','*','/'].includes(e.key)) pressOp(e.key);
+    else if(e.key === '.') pressNum('.');
+    else if(e.key === 'Enter' || e.key === '=') calculate();
+    else if(e.key === 'Backspace') backspace();
+    else if(e.key === 'Escape') clearAll();
+  });
+
+  render();
+</script>
+
+</body>
+</html>
